@@ -1,0 +1,57 @@
+name: Baseline - SMK37 OPEN Elite
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/baseline-elite.yml'
+      - 'scripts/build-baseline.ps1'
+      - 'scripts/fetch-upstream.sh'
+permissions:
+  contents: read
+concurrency:
+  group: baseline-elite-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  baseline:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile pristine OPEN V01 for Elite only
+        shell: powershell
+        run: .\scripts\build-baseline.ps1
+      - name: Upload build reports and provenance only
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: OPEN-V01-ELITE-baseline-reports
+          path: |
+            out/baseline/firmware-report.json
+            out/baseline/package-report.json
+            out/baseline/build-identity.json
+            out/baseline/provenance.json
+            out/baseline/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload full candidate and corresponding source only in private repository
+        if: ${{ success() && github.event.repository.private == true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: OPEN-V01-ELITE-baseline-hardware-untested
+          path: out/baseline/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload failure diagnostics (never firmware)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: baseline-failure-diagnostics
+          path: |
+            upstream/build/elite/*report.json
+            upstream/build/elite/build-identity.json
+            out/diagnostics/
+          if-no-files-found: warn
+          retention-days: 7
