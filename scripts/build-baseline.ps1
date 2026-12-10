@@ -45,16 +45,14 @@ if ([string]::IsNullOrWhiteSpace($Toolchain)) {
     New-Item -ItemType Directory -Force -Path $extract | Out-Null
     Run-Native 'curl.exe' @('--fail','--location','--retry','2','--connect-timeout','20','--max-time','300','--output',$installer,$url)
     "Installer SHA256 (diagnostic only): $(Hash-Lower $installer)" | Set-Content -LiteralPath (Join-Path $diag 'installer-sha256.txt')
-    $seven = Join-Path $env:ProgramFiles '7-Zip/7z.exe'
-    if (!(Test-Path -LiteralPath $seven)) {
-        $cmd = Get-Command '7z.exe' -ErrorAction SilentlyContinue
-        if (!$cmd) { throw '7-Zip unavailable; provision it or set FM1_PI32_TOOLCHAIN.' }
-        $seven = $cmd.Source
-    }
-    # Extraction only; do not execute the downloaded installer.
-    & $seven x $installer "-o$extract" -y
-    $extractionExit = $LASTEXITCODE
-    if ($extractionExit -gt 1) { throw "7-Zip extraction failed ($extractionExit). Inspect the official installer format." }
+    # Extract the Inno Setup payload without running the vendor installer.
+    $extractorZip = Join-Path $tempRoot 'innoextract-1.9-windows.zip'
+    $extractorDir = Join-Path $tempRoot 'innoextract'
+    Run-Native 'curl.exe' @('--fail','--location','--retry','2','--connect-timeout','20','--max-time','120','--output',$extractorZip,'https://constexpr.org/innoextract/files/innoextract-1.9-windows.zip')
+    Expand-Archive -LiteralPath $extractorZip -DestinationPath $extractorDir
+    $extractor = Get-ChildItem -LiteralPath $extractorDir -Recurse -Filter 'innoextract.exe' -File | Select-Object -First 1
+    if (!$extractor) { throw 'innoextract.exe missing from the official innoextract archive.' }
+    Run-Native $extractor.FullName @('--extract','--output-dir',$extract,$installer)
     $matchingRoots = @()
     foreach ($clang in (Get-ChildItem -LiteralPath $extract -Recurse -Filter 'clang.exe' -File)) {
         $bin = $clang.Directory
