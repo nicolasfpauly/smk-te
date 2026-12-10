@@ -1,0 +1,6 @@
+/upstream/
+/out/
+/.toolchain/
+/build/
+*.fwsc
+*.ufw
