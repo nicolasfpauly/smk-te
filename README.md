@@ -1,6 +1,6 @@
 # SMK-TE / OPEN
 
-Phase 1: reproduce the unmodified official M-VAVE SMK37 OPEN V01 firmware for **SMK37 Elite** using the Windows x64 JieLi 2.5.3 toolchain. This repository is separate from SMK-101.
+SMK37 Elite · stock OPEN V01 build · Windows x64 · JieLi 2.5.3
 
 ## Source of truth
 
